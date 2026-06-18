@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Simulador de Sistemas Dinámicos</title>
+    <link rel="stylesheet" href="styles.css?v=1">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Modelado y simulación</p>
+          <h1>Sistemas dinámicos</h1>
+        </div>
+        <div class="status-pill" id="statusPill">Listo</div>
+      </header>
+
+      <section class="workspace">
+        <aside class="control-panel" aria-label="Controles de simulación">
+          <div class="section-title">
+            <span>Entrada</span>
+            <button class="icon-button" id="runButton" type="button" title="Simular" aria-label="Simular">
+              <span aria-hidden="true">▶</span>
+            </button>
+          </div>
+
+          <label class="field">
+            <span>Tipo de ejercicio</span>
+            <select id="presetSelect">
+              <option value="fishing">Logístico con pesca</option>
+              <option value="logistic">Logístico simple</option>
+              <option value="verhulst">Contagio Verhulst</option>
+              <option value="custom">Personalizado</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Ecuación autónoma: dx/dt = f(x)</span>
+            <textarea id="equationInput" spellcheck="false"></textarea>
+          </label>
+
+          <div class="param-grid" id="paramGrid"></div>
+
+          <div class="section-title compact">
+            <span>Dominio y tiempo</span>
+          </div>
+          <div class="range-grid">
+            <label class="field">
+              <span>x mín.</span>
+              <input id="xMinInput" type="number" step="any">
+            </label>
+            <label class="field">
+              <span>x máx.</span>
+              <input id="xMaxInput" type="number" step="any">
+            </label>
+            <label class="field">
+              <span>t máx.</span>
+              <input id="tMaxInput" type="number" step="any">
+            </label>
+            <label class="field">
+              <span>dt</span>
+              <input id="dtInput" type="number" step="any">
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Condiciones iniciales</span>
+            <input id="initialInput" type="text" spellcheck="false">
+          </label>
+
+          <div class="toggle-row">
+            <label>
+              <input id="animationToggle" type="checkbox" checked>
+              <span>Animar flujo</span>
+            </label>
+          </div>
+        </aside>
+
+        <section class="visual-area">
+          <div class="metrics-strip" id="metricsStrip"></div>
+
+          <div class="plot-grid">
+            <article class="plot-card">
+              <div class="plot-head">
+                <div>
+                  <p>Diagrama de fase</p>
+                  <h2>Campo f(x) con línea de fase</h2>
+                </div>
+                <span id="phaseBadge">dx/dt</span>
+              </div>
+              <canvas id="phaseCanvas" width="920" height="520"></canvas>
+            </article>
+
+            <article class="plot-card">
+              <div class="plot-head">
+                <div>
+                  <p>Soluciones</p>
+                  <h2>Comportamiento temporal</h2>
+                </div>
+                <span id="timeBadge">x(t)</span>
+              </div>
+              <canvas id="timeCanvas" width="920" height="520"></canvas>
+            </article>
+          </div>
+
+          <section class="analysis-grid">
+            <article class="analysis-card">
+              <h2>Puntos críticos</h2>
+              <div id="equilibriumList"></div>
+            </article>
+            <article class="analysis-card">
+              <h2>Explicación del modelo</h2>
+              <div id="modelExplanation"></div>
+            </article>
+          </section>
+        </section>
+      </section>
+
+      <section class="module-divider" id="linear2dModule">
+        <div>
+          <p class="eyebrow">Retrato de fase</p>
+          <h1>Sistemas dinámicos lineales 2D</h1>
+        </div>
+        <div class="status-pill" id="status2dPill">Listo</div>
+      </section>
+
+      <section class="workspace">
+        <aside class="control-panel" aria-label="Controles de sistemas lineales 2D">
+          <div class="section-title">
+            <span>Entrada 2D</span>
+            <button class="icon-button" id="run2dButton" type="button" title="Simular 2D" aria-label="Simular 2D">
+              <span aria-hidden="true">▶</span>
+            </button>
+          </div>
+
+          <label class="field">
+            <span>Ejercicio lineal</span>
+            <select id="preset2dSelect"></select>
+          </label>
+
+          <div class="matrix-editor" aria-label="Matriz del sistema">
+            <div class="matrix-row">
+              <label class="field">
+                <span>a</span>
+                <input id="a2dInput" type="number" step="any">
+              </label>
+              <label class="field">
+                <span>b</span>
+                <input id="b2dInput" type="number" step="any">
+              </label>
+            </div>
+            <div class="matrix-row">
+              <label class="field">
+                <span>c</span>
+                <input id="c2dInput" type="number" step="any">
+              </label>
+              <label class="field">
+                <span>d</span>
+                <input id="d2dInput" type="number" step="any">
+              </label>
+            </div>
+          </div>
+
+          <div class="section-title compact">
+            <span>Ventana y trayectorias</span>
+          </div>
+          <div class="range-grid">
+            <label class="field">
+              <span>rango</span>
+              <input id="range2dInput" type="number" step="any">
+            </label>
+            <label class="field">
+              <span>t máx.</span>
+              <input id="tMax2dInput" type="number" step="any">
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Condiciones iniciales: x,y; x,y</span>
+            <input id="initial2dInput" type="text" spellcheck="false">
+          </label>
+
+          <div class="toggle-row">
+            <label>
+              <input id="animation2dToggle" type="checkbox" checked>
+              <span>Animar trayectorias</span>
+            </label>
+          </div>
+        </aside>
+
+        <section class="visual-area">
+          <div class="metrics-strip" id="metrics2dStrip"></div>
+
+          <div class="plot-grid single">
+            <article class="plot-card">
+              <div class="plot-head">
+                <div>
+                  <p>Plano de fase</p>
+                  <h2>Nulclinas, direcciones invariantes y trayectorias</h2>
+                </div>
+                <span id="phase2dBadge">X' = A X</span>
+              </div>
+              <canvas id="phase2dCanvas" width="1180" height="680"></canvas>
+            </article>
+          </div>
+
+          <section class="analysis-grid">
+            <article class="analysis-card">
+              <h2>Clasificación del origen</h2>
+              <div id="linear2dSummary"></div>
+            </article>
+            <article class="analysis-card">
+              <h2>Lectura gráfica</h2>
+              <div id="linear2dExplanation"></div>
+            </article>
+          </section>
+        </section>
+      </section>
+    </main>
+
+    <script src="app.js?v=9"></script>
+  </body>
+</html>
