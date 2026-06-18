@@ -444,8 +444,35 @@ canvas {
 
 @media (max-width: 720px) {
   .shell {
-    width: min(100vw - 18px, 1480px);
+    width: min(100vw - 12px, 1480px);
     padding-top: 14px;
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
+
+  .workspace {
+    gap: 12px;
+  }
+
+  .control-panel,
+  .plot-card,
+  .analysis-card {
+    padding: 12px;
+  }
+
+  .metrics-strip {
+    gap: 8px;
+  }
+
+  .metric {
+    min-height: 74px;
+    padding: 10px;
+  }
+
+  .metric strong {
+    font-size: 1rem;
   }
 
   .topbar,
@@ -460,5 +487,39 @@ canvas {
   .range-grid,
   .matrix-row {
     grid-template-columns: 1fr;
+  }
+
+  canvas {
+    height: min(76vw, 380px);
+    aspect-ratio: auto;
+  }
+
+  #phase2dCanvas {
+    height: min(96vw, 500px);
+    aspect-ratio: auto;
+  }
+
+  .formula-box,
+  .eq-row {
+    padding: 10px;
+  }
+}
+
+@media (max-width: 430px) {
+  .plot-card {
+    padding: 10px;
+  }
+
+  .plot-head h2,
+  .analysis-card h2 {
+    font-size: 0.98rem;
+  }
+
+  canvas {
+    height: min(86vw, 360px);
+  }
+
+  #phase2dCanvas {
+    height: min(112vw, 520px);
   }
 }

@@ -604,8 +604,8 @@ function customExplanation() {
 function setupCanvas(canvas) {
   const rect = canvas.getBoundingClientRect();
   const dpr = window.devicePixelRatio || 1;
-  canvas.width = Math.max(640, Math.floor(rect.width * dpr));
-  canvas.height = Math.max(360, Math.floor(rect.height * dpr));
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
   const ctx = canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return { ctx, width: canvas.width / dpr, height: canvas.height / dpr };
@@ -614,7 +614,10 @@ function setupCanvas(canvas) {
 function drawPhase() {
   if (!state.analysis) return;
   const { ctx, width, height } = setupCanvas(els.phase);
-  const pad = { left: 58, right: 26, top: 24, bottom: 52 };
+  const compact = width < 520;
+  const pad = compact
+    ? { left: 42, right: 14, top: 18, bottom: 34 }
+    : { left: 58, right: 26, top: 24, bottom: 52 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
   const { min, max, samples, equilibria } = state.analysis;
@@ -650,20 +653,25 @@ function drawPhase() {
   ctx.lineTo(width - pad.right, zeroY);
   ctx.stroke();
 
-  drawPhaseIntervals(ctx, xToPx, min, max, equilibria, zeroY);
+  drawPhaseIntervals(ctx, xToPx, min, max, equilibria, zeroY, compact);
   equilibria.forEach((eq, index) => {
-    drawPhaseIntersection(ctx, xToPx, yToPx, eq, index, zeroY, pad, width, height);
+    drawPhaseIntersection(ctx, xToPx, yToPx, eq, index, zeroY, pad, width, height, compact);
   });
 
-  drawLabel(ctx, "curva f(x)", pad.left + 8, pad.top + 16, COLORS.cyan);
-  drawLabel(ctx, "línea de fase sobre f(x)=0", pad.left + 8, zeroY - 12, COLORS.text);
+  drawLabel(ctx, "f(x)", pad.left + 6, pad.top + 14, COLORS.cyan);
+  if (!compact) {
+    drawLabel(ctx, "línea de fase sobre f(x)=0", pad.left + 8, zeroY - 12, COLORS.text);
+  }
   drawAxisLabels(ctx, "x", "f(x)", width, height, pad);
 }
 
 function drawTime() {
   if (!state.analysis) return;
   const { ctx, width, height } = setupCanvas(els.time);
-  const pad = { left: 58, right: 22, top: 26, bottom: 50 };
+  const compact = width < 520;
+  const pad = compact
+    ? { left: 42, right: 12, top: 20, bottom: 34 }
+    : { left: 58, right: 22, top: 26, bottom: 50 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
   const bounds = temporalBounds();
@@ -688,7 +696,7 @@ function drawTime() {
     ctx.lineTo(width - pad.right, py);
     ctx.stroke();
     ctx.setLineDash([]);
-    drawLabel(ctx, `x* ${numberFormat(eq.x)}`, pad.left + 8, py - 8, colorForNature(eq.nature.key));
+    drawLabel(ctx, compact ? `x* ${numberFormat(eq.x)}` : `x* ${numberFormat(eq.x)}`, pad.left + 6, py - 7, colorForNature(eq.nature.key));
   });
 
   state.analysis.solutions.forEach((solution, index) => {
@@ -711,15 +719,17 @@ function drawTime() {
     const first = solution.points[0];
     if (first && first.x >= yMin && first.x <= yMax) {
       drawDot(ctx, tToPx(first.t), xToPy(first.x), palette[index % palette.length], 4);
-      drawLabel(ctx, `x0=${numberFormat(solution.x0)}`, tToPx(first.t) + 8, xToPy(first.x) - 8, palette[index % palette.length]);
+      if (!compact) {
+        drawLabel(ctx, `x0=${numberFormat(solution.x0)}`, tToPx(first.t) + 8, xToPy(first.x) - 8, palette[index % palette.length]);
+      }
     }
   });
 
   if (state.preset === "fishing") {
-    drawFishingTemporalGuides(ctx, tToPx, xToPy, yMin, yMax, pad, width);
+    drawFishingTemporalGuides(ctx, tToPx, xToPy, yMin, yMax, pad, width, compact);
   }
 
-  if (state.analysis.solutions.length > 1) {
+  if (state.analysis.solutions.length > 1 && !compact) {
     drawTimeLegend(ctx, state.analysis.solutions, palette, width - pad.right - 126, pad.top + 10);
   } else if (state.analysis.solutions[0]) {
     drawLabel(ctx, `x(0) = ${numberFormat(state.analysis.solutions[0].x0)}`, pad.left + 10, pad.top + 18, COLORS.cyan);
@@ -727,7 +737,7 @@ function drawTime() {
   drawAxisLabels(ctx, "t", "x(t)", width, height, pad);
 }
 
-function drawFishingTemporalGuides(ctx, tToPx, xToPy, yMin, yMax, pad, width) {
+function drawFishingTemporalGuides(ctx, tToPx, xToPy, yMin, yMax, pad, width, compact = false) {
   const lowerEq = state.analysis.equilibria[0];
   const stableEq = state.analysis.equilibria.find((eq) => eq.nature.key === "stable");
   const zeroY = xToPy(0);
@@ -739,16 +749,19 @@ function drawFishingTemporalGuides(ctx, tToPx, xToPy, yMin, yMax, pad, width) {
     ctx.moveTo(pad.left, zeroY);
     ctx.lineTo(width - pad.right, zeroY);
     ctx.stroke();
-    drawLabel(ctx, "0 · extinción", pad.left + 8, zeroY - 7, COLORS.text);
+    drawLabel(ctx, compact ? "0" : "0 · extinción", pad.left + 8, zeroY - 7, COLORS.text);
   }
 
-  if (stableEq) {
+  if (stableEq && !compact) {
     drawLabel(ctx, `${numberFormat(stableEq.x)} · equilibrio estable`, width - pad.right - 190, xToPy(stableEq.x) - 8, COLORS.green);
   }
-  if (lowerEq) {
+  if (lowerEq && !compact) {
     drawLabel(ctx, `${numberFormat(lowerEq.x)} · equilibrio inestable`, width - pad.right - 205, xToPy(lowerEq.x) - 8, COLORS.red);
   }
+  if (compact && stableEq) drawLabel(ctx, `estable ${numberFormat(stableEq.x)}`, pad.left + 8, xToPy(stableEq.x) - 7, COLORS.green);
+  if (compact && lowerEq) drawLabel(ctx, `inestable ${numberFormat(lowerEq.x)}`, pad.left + 8, xToPy(lowerEq.x) - 7, COLORS.red);
 
+  if (compact) return;
   state.analysis.solutions.forEach((solution) => {
     const x0 = solution.x0;
     if (!lowerEq || !stableEq) return;
@@ -789,7 +802,7 @@ function temporalBounds() {
   return { min, max };
 }
 
-function drawPhaseIntervals(ctx, xToPx, min, max, equilibria, axisY) {
+function drawPhaseIntervals(ctx, xToPx, min, max, equilibria, axisY, compact = false) {
   const roots = equilibria.map((eq) => eq.x);
   const boundaries = [min, ...roots, max];
 
@@ -800,7 +813,7 @@ function drawPhaseIntervals(ctx, xToPx, min, max, equilibria, axisY) {
     const mid = (left + right) / 2;
     const velocity = evaluateCurrent(mid);
     const direction = velocity >= 0 ? 1 : -1;
-    const arrowCount = Math.max(1, Math.min(3, Math.floor((xToPx(right) - xToPx(left)) / 105)));
+    const arrowCount = compact ? 1 : Math.max(1, Math.min(3, Math.floor((xToPx(right) - xToPx(left)) / 105)));
 
     for (let j = 1; j <= arrowCount; j += 1) {
       const center = left + ((right - left) * j) / (arrowCount + 1);
@@ -811,18 +824,20 @@ function drawPhaseIntervals(ctx, xToPx, min, max, equilibria, axisY) {
       drawArrow(ctx, x1, axisY, x2, axisY, velocity >= 0 ? COLORS.green : COLORS.red);
     }
 
-    const sign = velocity >= 0 ? "f(x) > 0" : "f(x) < 0";
+    const sign = compact ? (velocity >= 0 ? "+" : "-") : (velocity >= 0 ? "f(x) > 0" : "f(x) < 0");
     const textX = (xToPx(left) + xToPx(right)) / 2 - 24;
     drawLabel(ctx, sign, textX, axisY - 24, velocity >= 0 ? COLORS.green : COLORS.red);
   }
 }
 
-function drawPhaseIntersection(ctx, xToPx, yToPx, eq, index, zeroY, pad, width, height) {
+function drawPhaseIntersection(ctx, xToPx, yToPx, eq, index, zeroY, pad, width, height, compact = false) {
   const px = xToPx(eq.x);
   const color = colorForNature(eq.nature.key);
   const labelAbove = index % 2 === 0 || zeroY > height * 0.58;
-  const labelY = labelAbove ? Math.max(pad.top + 28, zeroY - 104) : Math.min(height - pad.bottom - 70, zeroY + 34);
-  const labelX = Math.max(pad.left + 4, Math.min(width - pad.right - 156, px - 76));
+  const boxW = compact ? 104 : 152;
+  const boxH = compact ? 48 : 64;
+  const labelY = labelAbove ? Math.max(pad.top + 16, zeroY - (compact ? 72 : 104)) : Math.min(height - pad.bottom - boxH, zeroY + 28);
+  const labelX = Math.max(pad.left + 4, Math.min(width - pad.right - boxW, px - boxW / 2));
   const behavior = eq.nature.key === "stable"
     ? "se acerca"
     : eq.nature.key === "unstable"
@@ -840,8 +855,8 @@ function drawPhaseIntersection(ctx, xToPx, yToPx, eq, index, zeroY, pad, width, 
 
   drawDot(ctx, px, yToPx(0), color, 7);
 
-  const localLen = 34;
-  const arrowY = zeroY + 18;
+  const localLen = compact ? 22 : 34;
+  const arrowY = zeroY + (compact ? 14 : 18);
   if (eq.nature.key === "stable") {
     drawArrow(ctx, px - localLen, arrowY, px - 8, arrowY, COLORS.green);
     drawArrow(ctx, px + localLen, arrowY, px + 8, arrowY, COLORS.green);
@@ -859,24 +874,24 @@ function drawPhaseIntersection(ctx, xToPx, yToPx, eq, index, zeroY, pad, width, 
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.moveTo(px, labelAbove ? zeroY - 10 : zeroY + 10);
-  ctx.lineTo(px, labelAbove ? labelY + 62 : labelY - 8);
+  ctx.lineTo(px, labelAbove ? labelY + boxH - 2 : labelY - 8);
   ctx.stroke();
 
   ctx.fillStyle = "rgba(18, 15, 24, 0.9)";
   ctx.strokeStyle = color;
   ctx.beginPath();
-  ctx.roundRect(labelX, labelY, 152, 64, 8);
+  ctx.roundRect(labelX, labelY, boxW, boxH, 8);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = color;
-  ctx.font = "700 12px Inter, system-ui, sans-serif";
+  ctx.font = compact ? "700 10px Inter, system-ui, sans-serif" : "700 12px Inter, system-ui, sans-serif";
   ctx.fillText(`x* = ${numberFormat(eq.x)}`, labelX + 10, labelY + 18);
   ctx.fillStyle = COLORS.text;
-  ctx.fillText(eq.nature.label, labelX + 10, labelY + 37);
+  ctx.fillText(compact ? eq.nature.label.replace("inestable", "inest.") : eq.nature.label, labelX + 10, labelY + (compact ? 34 : 37));
   ctx.fillStyle = COLORS.muted;
-  ctx.font = "12px Inter, system-ui, sans-serif";
-  ctx.fillText(behavior, labelX + 10, labelY + 54);
+  ctx.font = compact ? "10px Inter, system-ui, sans-serif" : "12px Inter, system-ui, sans-serif";
+  if (!compact) ctx.fillText(behavior, labelX + 10, labelY + 54);
 }
 
 function paintBackground(ctx, width, height) {
@@ -886,12 +901,15 @@ function paintBackground(ctx, width, height) {
 }
 
 function drawGrid(ctx, pad, width, height, xToPx, yToPx, xMin, xMax, yMin, yMax) {
+  const compact = width < 520;
+  const ticks = compact ? 4 : 5;
   ctx.strokeStyle = COLORS.grid;
   ctx.fillStyle = COLORS.muted;
   ctx.lineWidth = 1;
   ctx.font = "12px Inter, system-ui, sans-serif";
-  for (let i = 0; i <= 5; i += 1) {
-    const x = xMin + ((xMax - xMin) * i) / 5;
+  ctx.font = compact ? "10px Inter, system-ui, sans-serif" : "12px Inter, system-ui, sans-serif";
+  for (let i = 0; i <= ticks; i += 1) {
+    const x = xMin + ((xMax - xMin) * i) / ticks;
     const px = xToPx(x);
     ctx.beginPath();
     ctx.moveTo(px, pad.top);
@@ -899,8 +917,8 @@ function drawGrid(ctx, pad, width, height, xToPx, yToPx, xMin, xMax, yMin, yMax)
     ctx.stroke();
     ctx.fillText(numberFormat(x), px - 12, height - pad.bottom + 22);
   }
-  for (let i = 0; i <= 5; i += 1) {
-    const y = yMin + ((yMax - yMin) * i) / 5;
+  for (let i = 0; i <= ticks; i += 1) {
+    const y = yMin + ((yMax - yMin) * i) / ticks;
     const py = yToPx(y);
     ctx.beginPath();
     ctx.moveTo(pad.left, py);
@@ -911,12 +929,14 @@ function drawGrid(ctx, pad, width, height, xToPx, yToPx, xMin, xMax, yMin, yMax)
 }
 
 function drawTimeGrid(ctx, pad, width, height, tToPx, xToPy, tMin, tMax, yMin, yMax) {
+  const compact = width < 520;
+  const ticks = compact ? 4 : 5;
   ctx.strokeStyle = COLORS.grid;
   ctx.fillStyle = COLORS.muted;
   ctx.lineWidth = 1;
-  ctx.font = "12px Inter, system-ui, sans-serif";
-  for (let i = 0; i <= 5; i += 1) {
-    const t = tMin + ((tMax - tMin) * i) / 5;
+  ctx.font = compact ? "10px Inter, system-ui, sans-serif" : "12px Inter, system-ui, sans-serif";
+  for (let i = 0; i <= ticks; i += 1) {
+    const t = tMin + ((tMax - tMin) * i) / ticks;
     const px = tToPx(t);
     ctx.beginPath();
     ctx.moveTo(px, pad.top);
@@ -924,8 +944,8 @@ function drawTimeGrid(ctx, pad, width, height, tToPx, xToPy, tMin, tMax, yMin, y
     ctx.stroke();
     ctx.fillText(numberFormat(t), px - 10, height - pad.bottom + 24);
   }
-  for (let i = 0; i <= 5; i += 1) {
-    const y = yMin + ((yMax - yMin) * i) / 5;
+  for (let i = 0; i <= ticks; i += 1) {
+    const y = yMin + ((yMax - yMin) * i) / ticks;
     const py = xToPy(y);
     ctx.beginPath();
     ctx.moveTo(pad.left, py);
@@ -1282,29 +1302,33 @@ function render2dExplanation() {
 function drawLinear2dPhase() {
   if (!state2d.analysis) return;
   const { ctx, width, height } = setupCanvas(els2d.canvas);
-  const pad = { left: 48, right: 28, top: 26, bottom: 38 };
+  const compact = width < 560;
+  const pad = compact
+    ? { left: 34, right: 18, top: 18, bottom: 30 }
+    : { left: 48, right: 28, top: 26, bottom: 38 };
   const range = state2d.range;
   const xToPx = (x) => pad.left + ((x + range) / (2 * range)) * (width - pad.left - pad.right);
   const yToPx = (y) => pad.top + (1 - (y + range) / (2 * range)) * (height - pad.top - pad.bottom);
 
   paintBackground(ctx, width, height);
-  draw2dGrid(ctx, xToPx, yToPx, range, pad, width, height);
-  draw2dVectorField(ctx, xToPx, yToPx, range);
-  draw2dNullclines(ctx, xToPx, yToPx, range);
-  draw2dInvariantDirections(ctx, xToPx, yToPx, range);
-  draw2dTrajectories(ctx, xToPx, yToPx);
-  drawDot(ctx, xToPx(0), yToPx(0), colorForNature(state2d.analysis.classification.key), 6);
-  drawLabel(ctx, "origen", xToPx(0) + 8, yToPx(0) - 8, COLORS.text);
+  draw2dGrid(ctx, xToPx, yToPx, range, pad, width, height, compact);
+  draw2dVectorField(ctx, xToPx, yToPx, range, compact);
+  draw2dNullclines(ctx, xToPx, yToPx, range, compact);
+  draw2dInvariantDirections(ctx, xToPx, yToPx, range, compact);
+  draw2dTrajectories(ctx, xToPx, yToPx, compact);
+  drawDot(ctx, xToPx(0), yToPx(0), colorForNature(state2d.analysis.classification.key), compact ? 5 : 6);
+  drawLabel(ctx, compact ? "0" : "origen", xToPx(0) + 8, yToPx(0) - 8, COLORS.text);
   drawLabel(ctx, "x", width - pad.right - 10, yToPx(0) + 18, COLORS.text);
   drawLabel(ctx, "y", xToPx(0) + 8, pad.top + 14, COLORS.text);
 }
 
-function draw2dGrid(ctx, xToPx, yToPx, range, pad, width, height) {
+function draw2dGrid(ctx, xToPx, yToPx, range, pad, width, height, compact = false) {
   ctx.strokeStyle = COLORS.grid;
   ctx.fillStyle = COLORS.muted;
   ctx.lineWidth = 1;
-  ctx.font = "12px Inter, system-ui, sans-serif";
-  for (let i = -range; i <= range; i += 1) {
+  ctx.font = compact ? "10px Inter, system-ui, sans-serif" : "12px Inter, system-ui, sans-serif";
+  const gridStep = compact ? 2 : 1;
+  for (let i = -range; i <= range; i += gridStep) {
     const px = xToPx(i);
     const py = yToPx(i);
     ctx.beginPath();
@@ -1330,8 +1354,8 @@ function draw2dGrid(ctx, xToPx, yToPx, range, pad, width, height) {
   ctx.stroke();
 }
 
-function draw2dVectorField(ctx, xToPx, yToPx, range) {
-  const density = 15;
+function draw2dVectorField(ctx, xToPx, yToPx, range, compact = false) {
+  const density = compact ? 9 : 15;
   const step = (2 * range) / (density - 1);
   for (let ix = 0; ix < density; ix += 1) {
     for (let iy = 0; iy < density; iy += 1) {
@@ -1343,16 +1367,16 @@ function draw2dVectorField(ctx, xToPx, yToPx, range) {
       const px = xToPx(x);
       const py = yToPx(y);
       const pulse = state2d.animate ? 1 + 0.12 * Math.sin(state2d.frame / 16 + ix + iy) : 1;
-      const length = 14 * pulse;
+      const length = (compact ? 10 : 14) * pulse;
       drawArrow(ctx, px - (v.x / norm) * length * 0.45, py + (v.y / norm) * length * 0.45, px + (v.x / norm) * length * 0.55, py - (v.y / norm) * length * 0.55, "rgba(139, 233, 253, 0.58)");
     }
   }
 }
 
-function draw2dNullclines(ctx, xToPx, yToPx, range) {
+function draw2dNullclines(ctx, xToPx, yToPx, range, compact = false) {
   const [a, b, c, d] = state2d.matrix;
-  drawLineEquation(ctx, a, b, range, xToPx, yToPx, COLORS.pink, "x'=0");
-  drawLineEquation(ctx, c, d, range, xToPx, yToPx, COLORS.yellow, "y'=0");
+  drawLineEquation(ctx, a, b, range, xToPx, yToPx, COLORS.pink, compact ? "x'=0" : "x'=0");
+  drawLineEquation(ctx, c, d, range, xToPx, yToPx, COLORS.yellow, compact ? "y'=0" : "y'=0");
 }
 
 function drawLineEquation(ctx, a, b, range, xToPx, yToPx, color, label) {
@@ -1390,7 +1414,7 @@ function lineSquareIntersections(a, b, range) {
   return points.slice(0, 2);
 }
 
-function draw2dInvariantDirections(ctx, xToPx, yToPx, range) {
+function draw2dInvariantDirections(ctx, xToPx, yToPx, range, compact = false) {
   const { eigen } = state2d.analysis;
   if (eigen.kind !== "real") return;
   eigen.vectors.forEach((vector, index) => {
@@ -1404,17 +1428,20 @@ function draw2dInvariantDirections(ctx, xToPx, yToPx, range) {
     ctx.lineTo(xToPx(vector.x * scale), yToPx(vector.y * scale));
     ctx.stroke();
     ctx.setLineDash([]);
-    drawLabel(ctx, `v${index + 1}`, xToPx(vector.x * scale * 0.82), yToPx(vector.y * scale * 0.82), color);
+    if (!compact) {
+      drawLabel(ctx, `v${index + 1}`, xToPx(vector.x * scale * 0.82), yToPx(vector.y * scale * 0.82), color);
+    }
   });
 }
 
-function draw2dTrajectories(ctx, xToPx, yToPx) {
+function draw2dTrajectories(ctx, xToPx, yToPx, compact = false) {
   const palette = [COLORS.purple, COLORS.green, COLORS.pink, COLORS.orange, COLORS.cyan, COLORS.yellow];
-  state2d.analysis.trajectories.forEach((trajectory, index) => {
+  const trajectories = compact ? state2d.analysis.trajectories.slice(0, 4) : state2d.analysis.trajectories;
+  trajectories.forEach((trajectory, index) => {
     const color = palette[index % palette.length];
     const points = [...trajectory.backward].reverse().concat(trajectory.forward.slice(1));
     ctx.strokeStyle = color;
-    ctx.lineWidth = 2.1;
+    ctx.lineWidth = compact ? 1.9 : 2.1;
     ctx.beginPath();
     points.forEach((point, pointIndex) => {
       const px = xToPx(point.x);
@@ -1423,8 +1450,10 @@ function draw2dTrajectories(ctx, xToPx, yToPx) {
       else ctx.lineTo(px, py);
     });
     ctx.stroke();
-    drawDot(ctx, xToPx(trajectory.start.x), yToPx(trajectory.start.y), color, 4);
-    drawLabel(ctx, `(${numberFormat(trajectory.start.x)},${numberFormat(trajectory.start.y)})`, xToPx(trajectory.start.x) + 6, yToPx(trajectory.start.y) - 6, color);
+    drawDot(ctx, xToPx(trajectory.start.x), yToPx(trajectory.start.y), color, compact ? 3 : 4);
+    if (!compact) {
+      drawLabel(ctx, `(${numberFormat(trajectory.start.x)},${numberFormat(trajectory.start.y)})`, xToPx(trajectory.start.x) + 6, yToPx(trajectory.start.y) - 6, color);
+    }
     if (trajectory.forward.length > 4) {
       const animatedIndex = state2d.animate
         ? Math.floor((state2d.frame * 2 + index * 17) % trajectory.forward.length)
